@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRIORIX - Process Assessment</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;}
+:root{
+  --p:#6C5CE7;--pd:#5A4BD6;--pl:#A29BFE;--pxl:#DCD8FF;--pxxl:#EDEAFC;
+  --bg:#EBE8F9;--card:#fff;--txt:#2D2647;--tm:#5C5478;--tl:#9590AB;
+  --bdr:rgba(108,92,231,0.12);
+  --ok:#00B894;--okl:#D1FAE5;--warn:#FDCB6E;--warnd:#E17055;
+  --err:#E84393;--errl:#FDEEF5;--dark:#2D2647;
+}
+body{background:var(--bg);color:var(--txt);font-size:13px;line-height:1.4;}
+#app-wrap{display:flex;flex-direction:column;height:100vh;}
+#topbar{background:var(--p);display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:54px;flex-shrink:0;}
+#body-wrap{display:flex;flex:1;overflow:hidden;}
+#sidebar{background:var(--dark);padding:12px 10px;width:270px;flex-shrink:0;overflow-y:auto;}
+#main{flex:1;padding:20px 22px;overflow-y:auto;background:var(--bg);}
+.tlogo{color:#fff;font-size:16px;font-weight:900;letter-spacing:1px;}
+.tsub{color:rgba(255,255,255,.6);font-size:11px;margin-left:8px;}
+.ntab{padding:6px 14px;border-radius:18px;font-size:11px;font-weight:700;cursor:pointer;color:rgba(255,255,255,.7);background:transparent;border:none;}
+.ntab.on{background:#fff;color:var(--p);}
+.ntab:hover{color:#fff;background:rgba(255,255,255,.12);}
+.tbtn{padding:5px 11px;border-radius:12px;font-size:10px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.15);border:none;color:#fff;}
+.tbtn:hover{background:rgba(255,255,255,.25);}
+.topavatar{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:10px;color:#fff;cursor:pointer;flex-shrink:0;}
+.sb-org{padding:10px 10px 12px;font-size:13px;font-weight:900;color:#fff;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:10px;}
+.sb-title{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--pl);margin-bottom:8px;padding-left:4px;}
+.dept-row{padding:7px 10px;border-radius:9px;cursor:pointer;margin-bottom:2px;font-size:11px;font-weight:600;color:rgba(255,255,255,.65);display:flex;align-items:center;gap:8px;}
+.dept-row:hover{background:rgba(108,92,231,.2);color:#fff;}
+.dept-row.on{background:var(--p);color:#fff;}
+.ref-row{padding:5px 10px 5px 26px;font-size:10px;font-weight:500;color:rgba(255,255,255,.5);cursor:pointer;border-radius:7px;margin-bottom:1px;}
+.ref-row:hover{color:rgba(255,255,255,.9);background:rgba(108,92,231,.15);}
+.ref-row.on{color:#fff;background:rgba(108,92,231,.3);font-weight:700;}
+.proc-row{padding:4px 10px 4px 44px;font-size:9.5px;font-weight:500;color:rgba(255,255,255,.4);cursor:pointer;border-radius:7px;margin-bottom:1px;}
+.proc-row:hover{color:rgba(255,255,255,.85);background:rgba(108,92,231,.12);}
+.proc-row.on{color:#fff;background:rgba(108,92,231,.28);font-weight:700;}
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:18px;margin-bottom:14px;}
+.card-title{font-size:13px;font-weight:800;margin-bottom:12px;}
+.scard{background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:14px;text-align:center;}
+.scard .sv{font-size:22px;font-weight:900;}
+.scard .sl{font-size:9px;color:var(--tl);text-transform:uppercase;letter-spacing:.8px;margin-top:2px;font-weight:600;}
+.stats-grid{display:grid;gap:10px;margin-bottom:14px;}
+.stats3{grid-template-columns:repeat(3,1fr);}
+.stats4{grid-template-columns:repeat(4,1fr);}
+.btn{padding:8px 16px;border-radius:18px;font-size:11px;font-weight:700;cursor:pointer;border:none;}
+.btn-p{background:var(--p);color:#fff;}
+.btn-g{background:var(--pxxl);color:var(--p);border:1px solid var(--bdr);}
+.btn-sm{padding:4px 10px;font-size:10px;}
+.btn-full{width:100%;border-radius:10px;padding:11px 0;}
+.back-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:18px;font-size:11px;font-weight:700;cursor:pointer;background:var(--pxxl);border:1px solid var(--bdr);color:var(--p);margin-bottom:14px;}
+.back-btn:hover{background:var(--p);color:#fff;}
+.proc-card{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:11px;border:1px solid var(--bdr);cursor:pointer;margin-bottom:7px;}
+.proc-card:hover{border-color:var(--pl);}
+.pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:18px;font-size:9px;font-weight:700;}
+.login-wrap{min-height:100vh;background:var(--bg);display:flex;align-items:center;justify-content:center;}
+.login-card{background:var(--card);border-radius:18px;padding:36px 32px;width:360px;border:1px solid var(--bdr);}
+.modal-bg{position:fixed;inset:0;background:rgba(45,38,71,.55);z-index:500;display:flex;align-items:center;justify-content:center;}
+.modal-box{background:var(--card);border-radius:16px;padding:24px;width:560px;max-width:92vw;max-height:84vh;display:flex;flex-direction:column;}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-shrink:0;}
+.modal-body{overflow-y:auto;flex:1;}
+.modal-close{background:none;border:none;font-size:22px;cursor:pointer;color:var(--tl);line-height:1;}
+.field{margin-bottom:11px;}
+.field label{display:block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--tm);margin-bottom:4px;}
+.field input,.field select,.field textarea{width:100%;padding:8px 10px;border:1.5px solid var(--bdr);border-radius:8px;font-size:12px;color:var(--txt);background:var(--card);outline:none;font-family:inherit;}
+.field textarea{resize:vertical;min-height:52px;}
+.form-sec{background:var(--pxxl);border-radius:11px;padding:13px;margin-top:10px;}
+.mrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--bdr);}
+.mrow:last-child{border-bottom:none;}
+.mini-av{width:30px;height:30px;border-radius:50%;background:var(--pxxl);color:var(--p);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:10px;flex-shrink:0;}
+.mrow-info{flex:1;}
+.del-btn{background:none;border:none;color:var(--err);cursor:pointer;font-size:20px;line-height:1;padding:0 4px;}
+.bc{font-size:10px;color:var(--tl);margin-bottom:14px;}
+.ampel-legend{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:10px;color:var(--tm);}
+.ampel-dot{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle;}
+.empty-state{text-align:center;padding:30px 10px;color:var(--tl);font-size:12px;}
+.matrix-wrap{height:440px;position:relative;}
+.filter-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;align-items:center;}
+.filter-chip{padding:5px 12px;border-radius:16px;font-size:10px;font-weight:700;cursor:pointer;border:1.5px solid var(--bdr);background:var(--card);color:var(--tm);transition:all .15s;}
+.filter-chip:hover{border-color:var(--pl);background:var(--pxxl);}
+.filter-chip.on{color:#fff;border-color:transparent;}
+.overview-hero{text-align:center;padding:40px 20px 30px;background:linear-gradient(135deg,var(--p) 0%,var(--pd) 100%);border-radius:18px;color:#fff;margin-bottom:20px;}
+.overview-hero h1{font-size:28px;font-weight:900;letter-spacing:2px;margin-bottom:4px;}
+.overview-hero p{font-size:12px;opacity:.8;max-width:500px;margin:0 auto;}
+.overview-section{margin-bottom:18px;}
+.overview-section h2{font-size:14px;font-weight:800;margin-bottom:10px;color:var(--p);}
+.overview-section p{font-size:12px;line-height:1.6;color:var(--tm);}
+.steps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px;}
+.step-card{background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:16px;text-align:center;}
+.step-card .num{width:32px;height:32px;border-radius:50%;background:var(--p);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;margin:0 auto 8px;}
+.step-card h3{font-size:11px;font-weight:700;margin-bottom:4px;}
+.step-card p{font-size:10px;color:var(--tl);}
+.gov-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;}
+.gov-card{background:var(--pxxl);border-radius:10px;padding:12px;text-align:center;}
+.gov-card h4{font-size:10px;font-weight:800;color:var(--p);margin-bottom:4px;}
+.gov-card p{font-size:9px;color:var(--tm);line-height:1.4;}
+.ranking-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--bdr);border-radius:10px;margin-bottom:6px;background:var(--card);cursor:pointer;}
+.ranking-bar:hover{border-color:var(--pl);}
+.ranking-pos{width:22px;height:22px;border-radius:50%;background:var(--pxxl);color:var(--p);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;flex-shrink:0;}
+.ranking-info{flex:1;min-width:0;}
+.ranking-name{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ranking-owner{font-size:9px;color:var(--tl);margin-top:1px;}
+.ranking-bars{display:flex;gap:3px;width:200px;flex-shrink:0;}
+.ranking-segment{height:18px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff;min-width:20px;}
+/* Score Input Styles */
+.score-input-group{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px;}
+.score-input-card{background:var(--card);border:1.5px solid var(--bdr);border-radius:12px;padding:16px;text-align:center;transition:border-color .2s;}
+.score-input-card:focus-within{border-color:var(--p);}
+.score-input-card .dim-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;}
+.score-input-card .dim-label.illness{color:var(--err);}
+.score-input-card .dim-label.impact{color:var(--p);}
+.score-input-card .dim-label.feasibility{color:var(--ok);}
+.score-input-card .score-display{font-size:28px;font-weight:900;margin-bottom:6px;}
+.score-input-card input[type="range"]{width:100%;margin:6px 0;accent-color:var(--p);}
+.score-input-card .score-hint{font-size:9px;color:var(--tl);margin-top:4px;}
+.owner-field{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--pxxl);border:1.5px solid var(--bdr);border-radius:12px;margin-bottom:14px;}
+.owner-field svg{flex-shrink:0;color:var(--p);}
+.owner-field input{flex:1;padding:8px 12px;border:1.5px solid var(--bdr);border-radius:8px;font-size:12px;color:var(--txt);background:#fff;outline:none;}
+.owner-field input:focus{border-color:var(--p);}
+.sub-toggle{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--pxxl);border-radius:10px;cursor:pointer;margin-bottom:10px;border:1px solid var(--bdr);}
+.sub-toggle:hover{background:var(--pxl);}
+.sub-step{border:1px solid var(--bdr);border-radius:10px;padding:14px;margin-bottom:8px;background:var(--card);}
+.sub-step-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.sub-step-title{font-size:12px;font-weight:700;}
+.sub-step-num{width:22px;height:22px;border-radius:50%;background:var(--pxxl);color:var(--p);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;flex-shrink:0;margin-right:8px;}
+.sub-score-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.sub-score-item{text-align:center;padding:8px;background:var(--bg);border-radius:8px;}
+.sub-score-item label{display:block;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.sub-score-item input[type="number"]{width:50px;padding:4px 6px;border:1.5px solid var(--bdr);border-radius:6px;font-size:13px;font-weight:700;text-align:center;color:var(--txt);background:#fff;outline:none;}
+.sub-score-item input[type="number"]:focus{border-color:var(--p);}
+.feas-select{width:100%;padding:8px 10px;border-radius:10px;border:1.5px solid var(--bdr);font-size:12px;font-weight:600;background:var(--pxxl);color:var(--txt);cursor:pointer;margin-top:6px;text-align:center;}
+.feas-select:focus{outline:none;border-color:var(--p);}
+.feas-select-sm{width:100%;padding:5px 6px;border-radius:8px;border:1.5px solid var(--bdr);font-size:10px;font-weight:600;background:var(--pxxl);color:var(--txt);cursor:pointer;}
+.feas-select-sm:focus{outline:none;border-color:var(--p);}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// ============================================================
+// DATA & CONFIG
+// ============================================================
+function ampelColor(feasAvg) {
+  if (feasAvg === 0) return '#C7C2E0';
+  if (feasAvg >= 3.5) return '#00B894';
+  if (feasAvg >= 2.0) return '#FDCB6E';
+  return '#E84393';
+}
+function illnessHint(v) {
+  if (v===0) return 'Nicht bewertet';
+  if (v<=2) return 'Sehr unproblematisch';
+  if (v<=3.5) return 'Unproblematisch';
+  if (v<=5) return 'Mittlerer Handlungsdruck';
+  if (v<=6.5) return 'Problematisch';
+  return 'Sehr problematisch';
+}
+function impactHint(v) {
+  if (v===0) return 'Nicht bewertet';
+  if (v<=2) return 'Sehr gering';
+  if (v<=3.5) return 'Gering';
+  if (v<=5) return 'Mittel';
+  if (v<=6.5) return 'Hoch';
+  return 'Sehr hoch';
+}
+function feasHint(v) {
+  if (v===0) return 'Nicht bewertet';
+  if (v>=4) return 'Gut umsetzbar (High)';
+  if (v>=2) return 'Mittel umsetzbar (Medium)';
+  return 'Schwer umsetzbar (Low)';
+}
+function feasVal(label) { return label==='high'?5:label==='medium'?3:label==='low'?1:0; }
+function feasCat(v) { if(v>=4) return 'high'; if(v>=2) return 'medium'; if(v>=1) return 'low'; return ''; }
+function feasRadius(v) { if(v>=4) return 14; if(v>=2) return 10; if(v>=1) return 7; return 5; }
+
+const DEF_USERS = [
+  {id:'admin',name:'Admin',email:'admin@uni.de',password:'admin123',role:'admin'},
+  {id:'u1',name:'Maria Schmidt',email:'m.schmidt@uni.de',password:'user123',role:'user'}
+];
+
+// Default departments with sub-processes (names only, no detailed criteria)
+const DEF_DEPTS = [
+  {id:'d0',name:'Abt. 1: Universitätsstrategie',color:'#6C5CE7',refs:[
+    {id:'d0r0',name:'Referat 11: Universitätsentwicklung',procs:[]},
+    {id:'d0r1',name:'Referat 12: Exzellenzstrategie',procs:[]},
+    {id:'d0r2',name:'Referat 13: Qualitätsmanagement',procs:[]}
+  ]},
+  {id:'d1',name:'Abt. 2: Kommunikation und Marketing',color:'#0984E3',refs:[
+    {id:'d1r0',name:'Referat 21: Medien- und Öffentlichkeitsarbeit',procs:[]},
+    {id:'d1r1',name:'Referat 22: Digitale Kommunikation und Design',procs:[]},
+    {id:'d1r2',name:'Referat 23: Marketing und Kooperationen',procs:[]},
+    {id:'d1r3',name:'Unikontor',procs:[]}
+  ]},
+  {id:'d2',name:'Abt. 3: Studium und Lehre',color:'#00B894',refs:[
+    {id:'d2r0',name:'Referat 30: Beratung und Administration',procs:[]},
+    {id:'d2r1',name:'Referat 31: Qualität und Recht',procs:[]},
+    {id:'d2r2',name:'Referat 32: Campus-Management',procs:[]},
+    {id:'d2r3',name:'Referat 33: Student Support Campus-Center',procs:[]}
+  ]},
+  {id:'d3',name:'Abt. 4: Forschung & Wissenschaftsförderung',color:'#E17055',refs:[
+    {id:'d3r0',name:'Referat 41: Forschungsförderung I',procs:[
+      {name:'Drittmittelantrag-Bearbeitung',subSteps:['Fördermittelrecherche','Antragsentwurf prüfen','Budgetkalkulation','Einreichung & Nachverfolgung']}
+    ]},
+    {id:'d3r1',name:'Referat 42: Forschungsförderung II',procs:[]},
+    {id:'d3r2',name:'Referat 43: Forschungsförderung Early Career Researchers',procs:[]},
+    {id:'d3r3',name:'Referat 45: Drittmittelmanagement',procs:[]}
+  ]},
+  {id:'d4',name:'Abt. 5: Internationales',color:'#00CEC9',refs:[
+    {id:'d4r0',name:'Referat 51: Strategie und Hochschulpartnerschaften',procs:[
+      {name:'Bewerbungsverfahren internationale Studierende',subSteps:['Zulassungsprüfung','Dokumentenverifizierung','Sprachnachweis-Check','Visaunterstützung']},
+      {name:'Austauschprogramm-Koordination',subSteps:['Partneruniversitäts-Matching','Lernvereinbarung erstellen','Mobilitätszuschuss bearbeiten']}
+    ]},
+    {id:'d4r1',name:'Referat 52: Internationaler Studierendenservice und Mobilität',procs:[]},
+    {id:'d4r2',name:'PIASTA',procs:[]}
+  ]},
+  {id:'d5',name:'Abt. 6: Personal',color:'#E84393',refs:[
+    {id:'d5r0',name:'Referat 61: Strategische Personalentwicklung und Recruiting',procs:[
+      {name:'Einstellungsprozess',subSteps:['Bedarfsmeldung & Stellenausschreibung','Eingang & Erfassung der Bewerbung','Vorauswahl / Screening','Einladung zum Gespräch','Vorstellungsgespräch / Assessment','Personalauswahl / Entscheidung','Vertragsangebot & Zusage','Administrative Einstellung','Onboarding (erster Monat)']}
+    ]},
+    {id:'d5r1',name:'Referat 62: Personalservice Tarifbeschäftigte',procs:[]},
+    {id:'d5r2',name:'Referat 63: Personalservice Professuren, Beamten- u. Ausbildungsverh.',procs:[]},
+    {id:'d5r3',name:'Referat 64: Stellenverwaltung',procs:[
+      {name:'Kündigungsprozess',subSteps:['Antragstellung & Zustimmung Vorgesetzte/r','Erstellung & Unterschrift Auflösungsvertrag','Prüfung Ruhegeldanspruch & Erstattungsfähigkeit','Bearbeitung Auszahlungswunsch & KoPers-Eingabe','Verfügungserstellung & Finanzierungsklärung','Abschluss & Archivierung']}
+    ]}
+  ]},
+  {id:'d6',name:'Abt. 7: Finanz- und Rechnungswesen',color:'#FDCB6E',refs:[
+    {id:'d6r0',name:'Referat 71: Finanzbuchhaltung',procs:[]},
+    {id:'d6r1',name:'Referat 72: Finanzcontrolling',procs:[]},
+    {id:'d6r2',name:'Referat 73: Einkauf und Dienstreisen',procs:[
+      {name:'Dienstreise-Abrechnung',subSteps:['Antragsprüfung','Belegerfassung & Digitalisierung','Kostenzuordnung & Kontierung','Auszahlung & Archivierung']}
+    ]},
+    {id:'d6r3',name:'Referat 74: Steuern, Beteiligungs- und Vermögensmanagement',procs:[]},
+    {id:'d6r4',name:'Referat 75: Drittmittelmanagement',procs:[]}
+  ]},
+  {id:'d7',name:'Abt. 8: Liegenschaftsmanagement',color:'#636E72',refs:[
+    {id:'d7r0',name:'Referat 81: Kaufmännisches Gebäudemanagement',procs:[]},
+    {id:'d7r1',name:'Referat 82: Infrastrukturelles Gebäudemanagement',procs:[]},
+    {id:'d7r2',name:'Referat 83: Technisches Gebäudemanagement',procs:[]},
+    {id:'d7r3',name:'Referat 84: Projektmanagement Großbauprojekte',procs:[]},
+    {id:'d7r4',name:'Referat 85: Bauprozessmanagement und Bauplanung',procs:[]},
+    {id:'d7r5',name:'Referat 86: Campusentwicklung',procs:[]},
+    {id:'d7r6',name:'Liegenschaftsdatenmanagement',procs:[]}
+  ]}
+];
+
+// ============================================================
+// STATE & STORAGE
+// ============================================================
+const ls = k => { try { const v=localStorage.getItem(k); return v?JSON.parse(v):null; } catch{return null;} };
+const ss = (k,v) => { try{localStorage.setItem(k,JSON.stringify(v));}catch{} };
+
+let ST = {
+  users: ls('prx_users_v4') || DEF_USERS,
+  depts: ls('prx_depts_v4') || DEF_DEPTS,
+  // procScores: { "d5_d5r0_0": {illness:3.2, impact:4.1, feasibility:2.8} }
+  procScores: ls('prx_procScores_v4') || {},
+  // subScores: { "d5_d5r0_0_2": {illness:4, impact:3, feasibility:2} }
+  subScores: ls('prx_subScores_v4') || {},
+  // owners: { "d5_d5r0_0": "Dr. Müller" }
+  owners: ls('prx_owners_v4') || {},
+  user: null,
+  view: 'overview',
+  selDept: null, selRef: null, selProcIdx: null,
+  matrixFilter: 'all',
+  showSubSteps: false,
+  modal: null,
+  editDeptId: null, editRefId: null,
+  addingUser: false, newUser: {name:'',email:'',password:'',role:'user'},
+  addingDept: false, newDept: {name:'',color:'#6C5CE7'},
+  charts: {}
+};
+
+// Migration: inject demo processes into saved data if missing
+(function migrateDemoProcesses(){
+  const demos = [
+    {did:'d3',rid:'d3r0',proc:{name:'Drittmittelantrag-Bearbeitung',subSteps:['Fördermittelrecherche','Antragsentwurf prüfen','Budgetkalkulation','Einreichung & Nachverfolgung']}},
+    {did:'d4',rid:'d4r0',proc:{name:'Bewerbungsverfahren internationale Studierende',subSteps:['Zulassungsprüfung','Dokumentenverifizierung','Sprachnachweis-Check','Visaunterstützung']}},
+    {did:'d4',rid:'d4r0',proc:{name:'Austauschprogramm-Koordination',subSteps:['Partneruniversitäts-Matching','Lernvereinbarung erstellen','Mobilitätszuschuss bearbeiten']}},
+    {did:'d6',rid:'d6r2',proc:{name:'Dienstreise-Abrechnung',subSteps:['Antragsprüfung','Belegerfassung & Digitalisierung','Kostenzuordnung & Kontierung','Auszahlung & Archivierung']}}
+  ];
+  demos.forEach(({did,rid,proc})=>{
+    const d=ST.depts.find(x=>x.id===did);
+    if(!d) return;
+    const r=d.refs.find(x=>x.id===rid);
+    if(!r) return;
+    if(!r.procs.some(p=>p.name===proc.name)) r.procs.push(proc);
+  });
+})();
+
+const persist = () => {
+  ss('prx_users_v4',ST.users);
+  ss('prx_depts_v4',ST.depts);
+  ss('prx_procScores_v4',ST.procScores);
+  ss('prx_subScores_v4',ST.subScores);
+  ss('prx_owners_v4',ST.owners);
+};
+const ini = n => n.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
+
+function pKey(did, rid, pidx) { return did+'_'+rid+'_'+pidx; }
+function getScore(did, rid, pidx) { return ST.procScores[pKey(did,rid,pidx)] || {illness:0, impact:0, feasibility:0}; }
+function setScoreDim(did, rid, pidx, dim, val) {
+  const k = pKey(did,rid,pidx);
+  if (!ST.procScores[k]) ST.procScores[k] = {illness:0, impact:0, feasibility:0};
+  ST.procScores[k][dim] = dim==='feasibility' ? feasVal(val) : parseFloat(val) || 0;
+  persist();
+}
+function getOwner(did, rid, pidx) { return ST.owners[pKey(did,rid,pidx)] || ''; }
+function setOwner(did, rid, pidx, val) { ST.owners[pKey(did,rid,pidx)] = val; persist(); }
+function getSubScore(did, rid, pidx, si) { return ST.subScores[pKey(did,rid,pidx)+'_'+si] || {illness:0,impact:0,feasibility:0}; }
+function setSubScoreDim(did, rid, pidx, si, dim, val) {
+  const k = pKey(did,rid,pidx)+'_'+si;
+  if (!ST.subScores[k]) ST.subScores[k] = {illness:0,impact:0,feasibility:0};
+  ST.subScores[k][dim] = dim==='feasibility' ? feasVal(val) : parseFloat(val) || 0;
+  persist();
+}
+
+function allProcsFlat() {
+  let out = [];
+  ST.depts.forEach(d => d.refs.forEach(r => r.procs.forEach((p, pidx) => {
+    out.push({dept:d, ref:r, procIdx:pidx, proc:p});
+  })));
+  return out;
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function render() {
+  const root = document.getElementById('root');
+  if (!ST.user) { root.innerHTML = renderLogin(); return; }
+  root.innerHTML = `
+    <div id="app-wrap">
+      ${renderTopbar()}
+      <div id="body-wrap">
+        ${renderSidebar()}
+        <div id="main">${renderMain()}</div>
+      </div>
+    </div>
+    ${ST.modal ? renderModal() : ''}
+  `;
+  if (ST.view === 'matrix') setTimeout(renderMatrixChart, 80);
+  if (ST.view === 'dept') setTimeout(renderDeptChart, 80);
+}
+
+function renderLogin() {
+  return `<div class="login-wrap"><div class="login-card">
+    <div style="text-align:center;margin-bottom:24px">
+      <div style="font-weight:900;font-size:22px;color:var(--p);letter-spacing:2px">PRIORIX</div>
+      <div style="font-size:11px;color:var(--tl);margin-top:3px">Process Assessment Tool</div>
+    </div>
+    <div class="field"><label>E-Mail</label><input id="li-em" type="email" value="admin@uni.de"></div>
+    <div class="field"><label>Passwort</label><input id="li-pw" type="password" value="admin123"></div>
+    <div id="li-err" style="font-size:11px;color:var(--err);margin-bottom:10px;display:none">E-Mail oder Passwort falsch.</div>
+    <button class="btn btn-p btn-full" onclick="doLogin()">Anmelden</button>
+    <div style="margin-top:12px;font-size:10px;color:var(--tl);text-align:center">Demo: admin@uni.de / admin123</div>
+  </div></div>`;
+}
+function doLogin() {
+  const em=document.getElementById('li-em').value, pw=document.getElementById('li-pw').value;
+  const u=ST.users.find(u=>u.email===em&&u.password===pw);
+  if(u){ST.user=u;render();}else{document.getElementById('li-err').style.display='block';}
+}
+
+function renderTopbar() {
+  const isAdmin = ST.user.role==='admin';
+  return `<div id="topbar">
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="tlogo">PRIORIX</span><span class="tsub">Process Assessment</span>
+    </div>
+    <div style="display:flex;gap:4px">
+      <button class="ntab ${ST.view==='overview'?'on':''}" onclick="go('overview')">Startseite</button>
+      <button class="ntab ${ST.view==='matrix'?'on':''}" onclick="go('matrix')">Matrix</button>
+      <button class="ntab ${ST.view==='assess'?'on':''}" onclick="go('assess')">Bewertung</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      ${isAdmin?`<button class="tbtn" onclick="openModal('users')">Nutzer</button><button class="tbtn" onclick="openModal('depts')">Abteilungen</button>`:''}
+      <div class="topavatar" onclick="ST.user=null;render()" title="Abmelden">${ini(ST.user.name)}</div>
+    </div>
+  </div>`;
+}
+
+function renderSidebar() {
+  let h = `<div id="sidebar">
+    <div class="sb-org">Universität Hamburg</div>
+    <div class="sb-title">Abteilungen & Referate</div>`;
+  ST.depts.forEach(d => {
+    const dOn = ST.selDept===d.id;
+    h += `<div class="dept-row ${dOn?'on':''}" onclick="selDept('${d.id}')">
+      <span style="width:7px;height:7px;border-radius:50%;background:${d.color};display:inline-block;flex-shrink:0"></span>${d.name}</div>`;
+    if (dOn) d.refs.forEach(r => {
+      const rOn = ST.selRef===r.id;
+      h += `<div class="ref-row ${rOn?'on':''}" onclick="selRef('${d.id}','${r.id}')">${r.name}</div>`;
+      if (rOn) r.procs.forEach((p, pidx) => {
+        const pOn = ST.selProcIdx===pidx;
+        h += `<div class="proc-row ${pOn?'on':''}" onclick="selProc('${d.id}','${r.id}',${pidx})">${p.name}</div>`;
+      });
+    });
+  });
+  return h + '</div>';
+}
+
+function go(v) {
+  if (v==='assess' && ST.selProcIdx===null) {
+    alert('Bitte zuerst einen Prozess in der linken Seitenleiste auswählen.');
+    return;
+  }
+  ST.view=v; render();
+}
+function selDept(id) { ST.selDept=id; ST.selRef=null; ST.selProcIdx=null; ST.view='dept'; render(); }
+function selRef(did, rid) { ST.selDept=did; ST.selRef=rid; ST.selProcIdx=null; ST.view='ref'; render(); }
+function selProc(did, rid, pidx) {
+  ST.selDept=did; ST.selRef=rid; ST.selProcIdx=pidx;
+  ST.view='assess'; ST.showSubSteps=false; render();
+}
+
+function renderMain() {
+  if (ST.view==='overview') return renderOverview();
+  if (ST.view==='matrix') return renderMatrix();
+  if (ST.view==='dept') { const d=ST.depts.find(x=>x.id===ST.selDept); return d?renderDeptView(d):renderMatrix(); }
+  if (ST.view==='ref') { const d=ST.depts.find(x=>x.id===ST.selDept); const r=d?d.refs.find(x=>x.id===ST.selRef):null; return (d&&r)?renderRefView(d,r):renderMatrix(); }
+  if (ST.view==='assess') return renderAssess();
+  return '';
+}
+
+// ---- OVERVIEW ----
+function renderOverview() {
+  const flat = allProcsFlat();
+  const rated = flat.filter(({dept,ref,procIdx}) => {
+    const s = getScore(dept.id,ref.id,procIdx);
+    return s.illness>0 || s.impact>0 || s.feasibility>0;
+  }).length;
+  return `
+    <div class="overview-hero">
+      <h1>PRIORIX</h1>
+      <p>Process Prioritization Tool – Universität Hamburg</p>
+    </div>
+    <div class="overview-section">
+      <h2>Zweck & Ziel</h2>
+      <div class="card">
+        <p>Dieses Tool unterstützt die strukturierte Bewertung und Priorisierung administrativer Prozesse an der Universität Hamburg. Es ermöglicht eine systematische Gegenüberstellung von Prozessen anhand der drei Dimensionen <strong>Illness</strong> (Handlungsdruck), <strong>Impact</strong> (Bedeutung & Kosten) und <strong>Feasibility</strong> (Umsetzbarkeit).</p>
+        <p style="margin-top:8px">Ziel ist es, datenbasiert Transparenz über den Zustand und die Optimierungspotenziale der Verwaltungsprozesse zu schaffen und fundierte Priorisierungsentscheidungen zu ermöglichen.</p>
+      </div>
+    </div>
+    <div class="stats-grid stats3" style="margin-bottom:18px">
+      <div class="scard"><div class="sv" style="color:var(--p)">${ST.depts.length}</div><div class="sl">Abteilungen</div></div>
+      <div class="scard"><div class="sv" style="color:var(--pd)">${flat.length}</div><div class="sl">Prozesse gesamt</div></div>
+      <div class="scard"><div class="sv" style="color:var(--ok)">${rated}</div><div class="sl">Prozesse bewertet</div></div>
+    </div>
+    <div class="overview-section">
+      <h2>So funktioniert's</h2>
+      <div class="steps-grid">
+        <div class="step-card"><div class="num">1</div><h3>Prozess auswählen</h3><p>Wähle links in der Navigation eine Abteilung, ein Referat und den zu bewertenden Prozess.</p></div>
+        <div class="step-card"><div class="num">2</div><h3>Scores eintragen</h3><p>Trage die aggregierten Scores aus deiner Excel-Bewertung für Illness, Impact und Feasibility ein.</p></div>
+        <div class="step-card"><div class="num">3</div><h3>Matrix vergleichen</h3><p>Vergleiche alle Prozesse in der Priorisierungs-Matrix und leite Handlungsempfehlungen ab.</p></div>
+      </div>
+    </div>
+    <div class="overview-section">
+      <h2>Governance</h2>
+      <div class="gov-grid">
+        <div class="gov-card"><h4>Framework Owner</h4><p>Pflege des Tools, Dimensionen und Bewertungskriterien.</p></div>
+        <div class="gov-card"><h4>Process Owner</h4><p>Liefert Prozessdaten und trägt die Bewertungen ein.</p></div>
+        <div class="gov-card"><h4>Entscheidungsgremium</h4><p>Trifft finale Priorisierungsentscheidungen auf Basis der Matrix.</p></div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:10px">
+      <button class="btn btn-p" style="padding:12px 32px;font-size:13px" onclick="go('matrix')">Zur Matrix &rarr;</button>
+    </div>`;
+}
+
+// ---- MATRIX ----
+function renderMatrix() {
+  const flat = allProcsFlat();
+  let cnt={prio:0,mon:0,ok:0,unrated:0};
+  flat.forEach(({dept,ref,procIdx}) => {
+    const s=getScore(dept.id,ref.id,procIdx);
+    if(s.illness===0&&s.impact===0&&s.feasibility===0){cnt.unrated++;return;}
+    if(s.illness>=4&&s.impact>=3.5) cnt.prio++;
+    else if(s.illness>=3||s.impact>=3) cnt.mon++;
+    else cnt.ok++;
+  });
+
+  let filterHtml = `<div class="filter-bar">
+    <span style="font-size:10px;font-weight:700;color:var(--tm);margin-right:4px">Filter:</span>
+    <span class="filter-chip ${ST.matrixFilter==='all'?'on':''}" style="${ST.matrixFilter==='all'?'background:var(--p);color:#fff':''}" onclick="ST.matrixFilter='all';render()">Alle</span>`;
+  ST.depts.forEach(d => {
+    const isOn = ST.matrixFilter===d.id;
+    filterHtml += `<span class="filter-chip ${isOn?'on':''}" style="${isOn?'background:'+d.color+';color:#fff;border-color:'+d.color:''}" onclick="ST.matrixFilter='${d.id}';render()">${d.name.replace(/Abt\. \d+: /,'')}</span>`;
+  });
+  filterHtml += '</div>';
+
+  return `
+    <div class="bc">Universität / <span style="font-weight:700;color:var(--p)">Priorisierungs-Matrix</span></div>
+    <div class="stats-grid stats4">
+      <div class="scard"><div class="sv" style="color:var(--p)">${flat.length}</div><div class="sl">Prozesse</div></div>
+      <div class="scard"><div class="sv" style="color:var(--err)">${cnt.prio}</div><div class="sl">Prioritize</div></div>
+      <div class="scard"><div class="sv" style="color:var(--warnd)">${cnt.mon}</div><div class="sl">Monitor</div></div>
+      <div class="scard"><div class="sv" style="color:var(--ok)">${cnt.ok}</div><div class="sl">Maintain</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Priorisierungs-Matrix <span style="font-weight:400;font-size:10px;color:var(--tl)">(X = Impact, Y = Illness, Größe = Feasibility)</span></div>
+      ${filterHtml}
+      ${flat.some(({dept,ref,procIdx})=>{const s=getScore(dept.id,ref.id,procIdx);return s.illness>0||s.impact>0;}) ?
+        `<div class="matrix-wrap"><canvas id="matrixChart"></canvas></div>
+        <div class="ampel-legend">
+          <span><span class="ampel-dot" style="background:var(--tm);width:14px;height:14px"></span>Groß = High F.</span>
+          <span><span class="ampel-dot" style="background:var(--tm);width:10px;height:10px"></span>Mittel = Medium F.</span>
+          <span><span class="ampel-dot" style="background:var(--tm);width:7px;height:7px"></span>Klein = Low F.</span>
+          <span style="margin-left:auto">Farbe = Abteilung</span>
+        </div>` :
+        `<div class="empty-state">Noch keine Prozesse bewertet.<br>Wähle links einen Prozess aus und trage die Scores ein.</div>`}
+    </div>`;
+}
+
+// ---- DEPT VIEW (RANKING) ----
+function renderDeptView(d) {
+  let procs = [];
+  d.refs.forEach((r) => r.procs.forEach((p, pidx) => {
+    const s = getScore(d.id, r.id, pidx);
+    const owner = getOwner(d.id, r.id, pidx);
+    procs.push({name:p.name, ref:r, pidx, ...s, total:s.illness+s.impact, owner, did:d.id, rid:r.id});
+  }));
+  procs.sort((a,b) => b.total - a.total);
+
+  let rankingHtml = procs.length ? procs.map((p,i) => {
+    const maxW=80;
+    const iW=Math.max(p.illness/7.5*maxW,8), impW=Math.max(p.impact/7.5*maxW,8), fW=Math.max(p.feasibility/5*maxW,8);
+    return `<div class="ranking-bar" onclick="selProc('${p.did}','${p.rid}',${p.pidx})">
+      <div class="ranking-pos">${i+1}</div>
+      <div class="ranking-info">
+        <div class="ranking-name">${p.name}</div>
+        <div class="ranking-owner">${p.owner?'👤 '+p.owner:'<span style="font-style:italic">Kein Owner</span>'}</div>
+      </div>
+      <div class="ranking-bars">
+        <div class="ranking-segment" style="width:${iW}px;background:#E84393" title="Illness: ${p.illness.toFixed(1)}">${p.illness.toFixed(1)}</div>
+        <div class="ranking-segment" style="width:${impW}px;background:#6C5CE7" title="Impact: ${p.impact.toFixed(1)}">${p.impact.toFixed(1)}</div>
+        <div class="ranking-segment" style="width:${fW}px;background:#00B894" title="Feasibility: ${p.feasibility.toFixed(1)}">${p.feasibility.toFixed(1)}</div>
+      </div>
+    </div>`;
+  }).join('') : '<div class="empty-state">Noch keine Prozesse in dieser Abteilung.</div>';
+
+  return `
+    <div class="bc">Universität / <span style="font-weight:700;color:var(--p)">${d.name}</span></div>
+    <div class="card">
+      <div class="card-title" style="display:flex;align-items:center;gap:8px">
+        <span style="width:10px;height:10px;border-radius:50%;background:${d.color};display:inline-block"></span>
+        ${d.name} – Prozess-Ranking
+      </div>
+      <div style="display:flex;gap:12px;margin-bottom:12px;font-size:9px;font-weight:700;color:var(--tm)">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#E84393;margin-right:4px;vertical-align:middle"></span>Illness</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#6C5CE7;margin-right:4px;vertical-align:middle"></span>Impact</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#00B894;margin-right:4px;vertical-align:middle"></span>Feasibility</span>
+      </div>
+      ${rankingHtml}
+    </div>
+    ${procs.length>1?`<div class="card"><div class="card-title">Ranking-Übersicht</div><div style="height:${Math.max(180,procs.length*40)}px;position:relative"><canvas id="deptRankChart"></canvas></div></div>`:''}
+    <div class="card">
+      <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
+        <span>Referate</span>
+        ${ST.user.role==='admin'?`<button class="btn btn-g btn-sm" onclick="quickAddRef('${d.id}')">+ Referat</button>`:''}
+      </div>
+      ${d.refs.map(r=>`<div class="proc-card" onclick="selRef('${d.id}','${r.id}')">
+        <span style="font-weight:700;font-size:12px">${r.name}</span>
+        <span style="font-size:10px;font-weight:600;color:var(--p)">${r.procs.length} Prozess${r.procs.length===1?'':'e'} &rarr;</span>
+      </div>`).join('')}
+    </div>`;
+}
+
+// ---- REF VIEW ----
+function renderRefView(d, r) {
+  return `
+    <div class="bc">Universität / ${d.name} / <span style="font-weight:700;color:var(--p)">${r.name}</span></div>
+    <div class="card">
+      <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
+        <span>${r.name} – Prozesse</span>
+        ${ST.user.role==='admin'?`<div style="position:relative;display:inline-block">
+  <button class="btn btn-g btn-sm" onclick="toggleProcMenu('${d.id}','${r.id}')">+ Optionen &#9662;</button>
+  <div id="procMenu_${d.id}_${r.id}" style="display:none;position:absolute;right:0;top:100%;margin-top:4px;background:#fff;border:1px solid var(--bdr);border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.1);z-index:100;min-width:160px;overflow:hidden">
+    <div style="padding:8px 14px;font-size:11px;font-weight:600;cursor:pointer;border-bottom:1px solid var(--bdr)" onclick="quickAddProc('${d.id}','${r.id}')">+ Neuen Prozess anlegen</div>
+    <div style="padding:8px 14px;font-size:11px;font-weight:600;cursor:pointer;color:var(--err)" onclick="showDeleteProc('${d.id}','${r.id}')">&#8722; Prozess löschen</div>
+  </div>
+</div>`:''}
+      </div>
+      ${r.procs.length ? r.procs.map((p,pidx)=>{
+        const s=getScore(d.id,r.id,pidx);
+        const rated=s.illness>0||s.impact>0||s.feasibility>0;
+        const owner=getOwner(d.id,r.id,pidx);
+        return `<div class="proc-card" onclick="selProc('${d.id}','${r.id}',${pidx})">
+          <div>
+            <div style="font-weight:700;font-size:12px">${p.name}</div>
+            <div style="font-size:10px;color:var(--tl);margin-top:1px">${p.subSteps?p.subSteps.length+' Teilprozesse':'Keine Teilprozesse'} &middot; ${rated?'Bewertet':'Nicht bewertet'}</div>
+            ${owner?`<div style="font-size:9px;color:var(--tm);margin-top:2px">👤 ${owner}</div>`:''}
+          </div>
+          <span style="font-size:10px;font-weight:600;color:var(--p)">Bewerten &rarr;</span>
+        </div>`;
+      }).join('') : `<div class="empty-state">Noch keine Prozesse angelegt.</div>`}
+    </div>`;
+}
+
+// ---- ASSESSMENT VIEW (Score-first) ----
+function renderAssess() {
+  const d=ST.depts.find(x=>x.id===ST.selDept);
+  const r=d?d.refs.find(x=>x.id===ST.selRef):null;
+  const proc=r?r.procs[ST.selProcIdx]:null;
+  if(!proc){ST.view='matrix';return renderMatrix();}
+
+  const s = getScore(ST.selDept, ST.selRef, ST.selProcIdx);
+  const owner = getOwner(ST.selDept, ST.selRef, ST.selProcIdx);
+  const subSteps = proc.subSteps || [];
+
+  return `
+    <div class="back-btn" onclick="selRef('${ST.selDept}','${ST.selRef}')">&larr; Zurück</div>
+    <div class="bc">${d.name} / ${r.name} / <span style="font-weight:700;color:var(--p)">${proc.name}</span></div>
+
+    <div class="owner-field">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <div style="flex:1">
+        <label style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--tm);display:block;margin-bottom:3px">Prozessverantwortliche/r</label>
+        <input type="text" value="${owner}" placeholder="Name des Process Owners eingeben..." oninput="setOwner('${ST.selDept}','${ST.selRef}',${ST.selProcIdx},this.value)">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Gesamtbewertung – ${proc.name}</div>
+      <p style="font-size:10px;color:var(--tl);margin-bottom:14px">Trage hier die aggregierten Scores aus deiner Excel-Bewertung ein. Illness und Impact auf Skala 0–7.5, Feasibility als Kategorie (Low/Medium/High). Diese Werte erscheinen direkt in der Priorisierungs-Matrix.</p>
+      <div class="score-input-group">
+        <div class="score-input-card">
+          <div class="dim-label illness">Illness</div>
+          <div class="score-display" style="color:var(--err)">${s.illness>0?s.illness.toFixed(1):'–'}</div>
+          <input type="range" min="0" max="7.5" step="0.1" value="${s.illness}"
+            oninput="setScoreDim('${ST.selDept}','${ST.selRef}',${ST.selProcIdx},'illness',this.value);render()">
+          <div class="score-hint">${illnessHint(s.illness)}</div>
+        </div>
+        <div class="score-input-card">
+          <div class="dim-label impact">Impact</div>
+          <div class="score-display" style="color:var(--p)">${s.impact>0?s.impact.toFixed(1):'–'}</div>
+          <input type="range" min="0" max="7.5" step="0.1" value="${s.impact}"
+            oninput="setScoreDim('${ST.selDept}','${ST.selRef}',${ST.selProcIdx},'impact',this.value);render()">
+          <div class="score-hint">${impactHint(s.impact)}</div>
+        </div>
+        <div class="score-input-card">
+          <div class="dim-label feasibility">Feasibility</div>
+          <div class="score-display" style="color:var(--ok)">${s.feasibility>0?feasHint(s.feasibility):'–'}</div>
+          <select class="feas-select" onchange="setScoreDim('${ST.selDept}','${ST.selRef}',${ST.selProcIdx},'feasibility',this.value);render()">
+            <option value="" ${s.feasibility===0?'selected':''}>– Bitte wählen –</option>
+            <option value="high" ${feasCat(s.feasibility)==='high'?'selected':''}>High</option>
+            <option value="medium" ${feasCat(s.feasibility)==='medium'?'selected':''}>Medium</option>
+            <option value="low" ${feasCat(s.feasibility)==='low'?'selected':''}>Low</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    ${subSteps.length ? `
+    <div class="sub-toggle" onclick="ST.showSubSteps=!ST.showSubSteps;render()">
+      <span style="font-size:11px;font-weight:700;flex:1">Teilprozess-Scores (optional)</span>
+      <span style="font-size:9px;color:var(--tl)">${subSteps.length} Teilprozesse</span>
+      <span style="font-size:10px;color:var(--tl);margin-left:8px">${ST.showSubSteps?'&#9650;':'&#9660;'}</span>
+    </div>
+    ${ST.showSubSteps ? renderSubSteps(subSteps) : ''}
+    ` : `
+    <div class="card" style="text-align:center;padding:20px">
+      <p style="font-size:11px;color:var(--tl);margin-bottom:10px">Noch keine Teilprozesse definiert.</p>
+      ${ST.user.role==='admin'?`<button class="btn btn-g btn-sm" onclick="addSubStep()">+ Teilprozess hinzufügen</button>`:''}
+    </div>`}
+  `;
+}
+
+function renderSubSteps(subSteps) {
+  let h = '<div style="margin-bottom:14px">';
+  subSteps.forEach((name, si) => {
+    const ss = getSubScore(ST.selDept, ST.selRef, ST.selProcIdx, si);
+    h += `<div class="sub-step">
+      <div class="sub-step-head">
+        <div style="display:flex;align-items:center">
+          <div class="sub-step-num">${si+1}</div>
+          <span class="sub-step-title">${name}</span>
+        </div>
+        ${ST.user.role==='admin'?`<button class="del-btn" onclick="delSubStep(${si})" title="Löschen">&times;</button>`:''}
+      </div>
+      <div class="sub-score-row">
+        <div class="sub-score-item">
+          <label style="color:var(--err)">Illness</label>
+          <input type="number" min="0" max="7.5" step="0.1" value="${ss.illness||''}" placeholder="–"
+            onchange="setSubScoreDim('${ST.selDept}','${ST.selRef}',${ST.selProcIdx},${si},'illness',this.value)">
+        </div>
+        <div class="sub-score-item">
+          <label style="color:var(--p)">Impact</label>
+          <input type="number" min="0" max="7.5" step="0.1" value="${ss.impact||''}" placeholder="–"
+            onchange="setSubScoreDim('${ST.selDept}','${ST.selRef}',${ST.selProcIdx},${si},'impact',this.value)">
+        </div>
+        <div class="sub-score-item">
+          <label style="color:var(--ok)">Feasibility</label>
+          <select class="feas-select-sm" onchange="setSubScoreDim('${ST.selDept}','${ST.selRef}',${ST.selProcIdx},${si},'feasibility',this.value)">
+            <option value="" ${ss.feasibility===0?'selected':''}>–</option>
+            <option value="high" ${feasCat(ss.feasibility)==='high'?'selected':''}>High</option>
+            <option value="medium" ${feasCat(ss.feasibility)==='medium'?'selected':''}>Medium</option>
+            <option value="low" ${feasCat(ss.feasibility)==='low'?'selected':''}>Low</option>
+          </select>
+        </div>
+      </div>
+    </div>`;
+  });
+  h += `${ST.user.role==='admin'?`<button class="btn btn-g btn-sm" style="margin-top:6px" onclick="addSubStep()">+ Teilprozess hinzufügen</button>`:''}`;
+  h += '</div>';
+  return h;
+}
+
+function addSubStep() {
+  const name = prompt('Name des neuen Teilprozesses:');
+  if (!name || !name.trim()) return;
+  const d=ST.depts.find(x=>x.id===ST.selDept);
+  const r=d.refs.find(x=>x.id===ST.selRef);
+  const proc=r.procs[ST.selProcIdx];
+  if (!proc.subSteps) proc.subSteps = [];
+  proc.subSteps.push(name.trim());
+  persist(); render();
+}
+function delSubStep(si) {
+  if (!confirm('Teilprozess löschen?')) return;
+  const d=ST.depts.find(x=>x.id===ST.selDept);
+  const r=d.refs.find(x=>x.id===ST.selRef);
+  const proc=r.procs[ST.selProcIdx];
+  proc.subSteps.splice(si, 1);
+  persist(); render();
+}
+
+// ============================================================
+// CHARTS
+// ============================================================
+function renderMatrixChart() {
+  if (!window.Chart) return;
+  const canvas = document.getElementById('matrixChart');
+  if (!canvas) return;
+  if (ST.charts.matrix) ST.charts.matrix.destroy();
+
+  const flat = allProcsFlat();
+  const dsByDept = {};
+  flat.forEach(({dept, ref, proc, procIdx}) => {
+    if (ST.matrixFilter !== 'all' && dept.id !== ST.matrixFilter) return;
+    const s = getScore(dept.id, ref.id, procIdx);
+    if (s.illness===0 && s.impact===0) return;
+    if (!dsByDept[dept.id]) {
+      dsByDept[dept.id] = {
+        label: dept.name, data: [],
+        borderColor: dept.color, borderWidth: 3,
+        backgroundColor: dept.color,
+        pointBackgroundColor: [], pointBorderColor: dept.color,
+        pointRadius: [], pointHoverRadius: []
+      };
+    }
+    const ds = dsByDept[dept.id];
+    ds.data.push({x:s.impact, y:s.illness, label:proc.name+' ('+ref.name+')', feas:s.feasibility});
+    ds.pointBackgroundColor.push(dept.color + '88');
+    ds.pointRadius.push(feasRadius(s.feasibility));
+    ds.pointHoverRadius.push(feasRadius(s.feasibility) + 3);
+  });
+
+  const datasets = Object.values(dsByDept);
+  if (!datasets.length) return;
+
+  ST.charts.matrix = new Chart(canvas, {
+    type:'scatter', data:{datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      scales:{
+        x:{min:0,max:8,title:{display:true,text:'Impact',font:{size:11,weight:'700'},color:'#5C5478'},ticks:{stepSize:1},grid:{color:'rgba(108,92,231,0.05)'}},
+        y:{min:0,max:8,title:{display:true,text:'Illness',font:{size:11,weight:'700'},color:'#5C5478'},ticks:{stepSize:1},grid:{color:'rgba(108,92,231,0.05)'}}
+      },
+      plugins:{
+        legend:{position:'bottom',labels:{font:{size:10},usePointStyle:true,padding:14,generateLabels:(chart)=>{
+          return chart.data.datasets.map((ds,i)=>({text:ds.label,fillStyle:ds.borderColor,strokeStyle:ds.borderColor,pointStyle:'circle',hidden:!chart.isDatasetVisible(i),datasetIndex:i}));
+        }}},
+        tooltip:{backgroundColor:'#2D2647',cornerRadius:10,callbacks:{
+          label:ctx=>`${ctx.raw.label} (I:${ctx.raw.y.toFixed(1)} Imp:${ctx.raw.x.toFixed(1)} F:${ctx.raw.feas.toFixed(1)})`
+        }}
+      }
+    }
+  });
+}
+
+function renderDeptChart() {
+  if (!window.Chart) return;
+  const canvas = document.getElementById('deptRankChart');
+  if (!canvas) return;
+  if (ST.charts.deptRank) ST.charts.deptRank.destroy();
+
+  const d = ST.depts.find(x=>x.id===ST.selDept);
+  if (!d) return;
+  let procs = [];
+  d.refs.forEach(r => r.procs.forEach((p, pidx) => {
+    const s = getScore(d.id, r.id, pidx);
+    procs.push({name:p.name, ...s});
+  }));
+  procs.sort((a,b) => (b.illness+b.impact) - (a.illness+a.impact));
+  if (procs.length < 2) return;
+
+  ST.charts.deptRank = new Chart(canvas, {
+    type:'bar',
+    data:{
+      labels:procs.map(p=>p.name.length>25?p.name.slice(0,22)+'...':p.name),
+      datasets:[
+        {label:'Illness',data:procs.map(p=>p.illness),backgroundColor:'#E8439366',borderColor:'#E84393',borderWidth:1.5,borderRadius:4},
+        {label:'Impact',data:procs.map(p=>p.impact),backgroundColor:'#6C5CE766',borderColor:'#6C5CE7',borderWidth:1.5,borderRadius:4},
+        {label:'Feasibility',data:procs.map(p=>p.feasibility),backgroundColor:'#00B89466',borderColor:'#00B894',borderWidth:1.5,borderRadius:4}
+      ]
+    },
+    options:{
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      scales:{x:{min:0,max:7.5,ticks:{stepSize:1.5}},y:{ticks:{font:{size:10}}}},
+      plugins:{legend:{position:'bottom',labels:{font:{size:10}}}}
+    }
+  });
+}
+
+// ============================================================
+// MODALS
+// ============================================================
+function openModal(m) { ST.modal=m; ST.editDeptId=null; ST.editRefId=null; ST.addingUser=false; ST.addingDept=false; render(); }
+function closeModal() { ST.modal=null; render(); }
+function renderModal() {
+  if (ST.modal==='users') return renderUserModal();
+  if (ST.modal==='depts') return renderDeptModal();
+  return '';
+}
+
+function renderUserModal() {
+  return `<div class="modal-bg" onclick="closeModal()"><div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-head"><span style="font-weight:800;font-size:14px">Benutzerverwaltung</span><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <div class="modal-body">
+      ${ST.users.map(u=>`<div class="mrow">
+        <div class="mini-av">${ini(u.name)}</div>
+        <div class="mrow-info"><div style="font-size:12px;font-weight:700">${u.name}</div><div style="font-size:10px;color:var(--tl)">${u.email} &middot; ${u.role==='admin'?'Admin':'Nutzer'}</div></div>
+        ${u.id!=='admin'?`<button class="del-btn" onclick="delUser('${u.id}')">&times;</button>`:''}
+      </div>`).join('')}
+      ${ST.addingUser?`<div class="form-sec">
+        <div class="field"><label>Name</label><input oninput="ST.newUser.name=this.value" placeholder="Max Mustermann"></div>
+        <div class="field"><label>E-Mail</label><input type="email" oninput="ST.newUser.email=this.value" placeholder="name@uni.de"></div>
+        <div class="field"><label>Passwort</label><input type="password" oninput="ST.newUser.password=this.value"></div>
+        <div class="field"><label>Rolle</label><select oninput="ST.newUser.role=this.value"><option value="user">Nutzer</option><option value="admin">Admin</option></select></div>
+        <div style="display:flex;gap:7px"><button class="btn btn-p" onclick="addUser()">Hinzufügen</button><button class="btn btn-g" onclick="ST.addingUser=false;render()">Abbrechen</button></div>
+      </div>`:`<button class="btn btn-g" style="width:100%;margin-top:10px" onclick="ST.addingUser=true;ST.newUser={name:'',email:'',password:'',role:'user'};render()">+ Neuer Benutzer</button>`}
+    </div>
+  </div></div>`;
+}
+function delUser(id){ST.users=ST.users.filter(u=>u.id!==id);persist();render();}
+function addUser(){const f=ST.newUser;if(!f.name||!f.email||!f.password)return;ST.users=[...ST.users,{...f,id:'u'+Date.now()}];ST.addingUser=false;persist();render();}
+
+function renderDeptModal() {
+  const ed=ST.editDeptId;
+  return `<div class="modal-bg" onclick="closeModal()"><div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-head"><span style="font-weight:800;font-size:14px">Abteilungen & Referate</span><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <div class="modal-body">
+      ${ST.depts.map(d=>`
+        <div class="mrow">
+          <span style="width:9px;height:9px;border-radius:50%;background:${d.color};display:inline-block;flex-shrink:0"></span>
+          <div class="mrow-info"><div style="font-size:12px;font-weight:700">${d.name}</div><div style="font-size:10px;color:var(--tl)">${d.refs.length} Referate</div></div>
+          <button class="btn btn-g btn-sm" onclick="ST.editDeptId=ST.editDeptId==='${d.id}'?null:'${d.id}';ST.editRefId=null;render()">Bearbeiten</button>
+          <button class="del-btn" onclick="delDept('${d.id}')">&times;</button>
+        </div>
+        ${ed===d.id?renderDeptEditor(d):''}
+      `).join('')}
+      ${ST.addingDept?`<div class="form-sec" style="margin-top:10px">
+        <div class="field"><label>Name</label><input oninput="ST.newDept.name=this.value" placeholder="Neue Abteilung"></div>
+        <div class="field" style="display:flex;align-items:center;gap:10px">
+          <label style="margin:0">Farbe</label>
+          <input type="color" value="${ST.newDept.color}" style="width:38px;height:30px;border:1.5px solid var(--bdr);border-radius:7px;cursor:pointer;padding:0" oninput="ST.newDept.color=this.value">
+        </div>
+        <div style="display:flex;gap:7px"><button class="btn btn-p" onclick="addDept()">Hinzufügen</button><button class="btn btn-g" onclick="ST.addingDept=false;render()">Abbrechen</button></div>
+      </div>`:`<button class="btn btn-g" style="width:100%;margin-top:10px" onclick="ST.addingDept=true;ST.newDept={name:'',color:'#6C5CE7'};render()">+ Neue Abteilung</button>`}
+    </div>
+  </div></div>`;
+}
+
+function renderDeptEditor(d) {
+  let h=`<div class="form-sec">
+    <div class="field"><label>Name</label><input value="${d.name}" oninput="updDept('${d.id}','name',this.value)"></div>
+    <div style="font-size:9px;font-weight:700;text-transform:uppercase;color:var(--tm);margin:10px 0 6px">Referate</div>`;
+  d.refs.forEach(r=>{
+    h+=`<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;padding:6px 8px;background:var(--bg);border-radius:8px">
+      <span style="flex:1;font-size:11px;font-weight:600">${r.name}</span>
+      <span style="font-size:9px;color:var(--tm)">${r.procs.length} Proz.</span>
+      <button onclick="delRef('${d.id}','${r.id}')" style="background:none;border:none;color:var(--err);cursor:pointer;font-size:14px">&times;</button>
+    </div>`;
+  });
+  h+=`<div style="display:flex;gap:6px;margin-top:6px">
+    <input id="newref-${d.id}" placeholder="Neues Referat..." style="flex:1;padding:7px 9px;border:1.5px solid var(--bdr);border-radius:8px;font-size:11px"
+      onkeydown="if(event.key==='Enter'){addRef('${d.id}',this.value);this.value=''}">
+    <button class="btn btn-g" onclick="addRef('${d.id}',document.getElementById('newref-${d.id}').value);document.getElementById('newref-${d.id}').value=''">+</button>
+  </div>
+  <button class="btn btn-g" style="margin-top:8px" onclick="ST.editDeptId=null;render()">Fertig</button>
+  </div>`;
+  return h;
+}
+
+function updDept(id,field,val){ST.depts=ST.depts.map(d=>d.id===id?{...d,[field]:val}:d);persist();}
+function delDept(id){ST.depts=ST.depts.filter(d=>d.id!==id);if(ST.editDeptId===id)ST.editDeptId=null;persist();render();}
+function addDept(){const f=ST.newDept;if(!f.name)return;ST.depts=[...ST.depts,{id:'d'+Date.now(),name:f.name,color:f.color,refs:[]}];ST.addingDept=false;persist();render();}
+function addRef(did,name){const v=name.trim();if(!v)return;ST.depts=ST.depts.map(d=>d.id===did?{...d,refs:[...d.refs,{id:'r'+Date.now(),name:v,procs:[]}]}:d);persist();render();}
+function delRef(did,rid){ST.depts=ST.depts.map(d=>d.id!==did?d:{...d,refs:d.refs.filter(r=>r.id!==rid)});persist();render();}
+function quickAddRef(did){const name=prompt('Name des neuen Referats:');if(!name||!name.trim())return;addRef(did,name);}
+function quickAddProc(did,rid){
+  const name=prompt('Name des neuen Prozesses:');
+  if(!name||!name.trim())return;
+  ST.depts=ST.depts.map(d=>{
+    if(d.id!==did)return d;
+    return{...d,refs:d.refs.map(r=>r.id===rid?{...r,procs:[...r.procs,{name:name.trim(),subSteps:[]}]}:r)};
+  });
+  persist();render();
+}
+
+function toggleProcMenu(did, rid) {
+  const menu = document.getElementById('procMenu_'+did+'_'+rid);
+  if (menu) menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+}
+function showDeleteProc(did, rid) {
+  const d = ST.depts.find(x=>x.id===did);
+  const r = d.refs.find(x=>x.id===rid);
+  if (!r.procs.length) { alert('Keine Prozesse zum Löschen vorhanden.'); return; }
+  const names = r.procs.map((p,i) => (i+1)+'. '+p.name);
+  const choice = prompt('Welchen Prozess löschen?\n\n'+names.join('\n')+'\n\nNummer eingeben:');
+  if (!choice) return;
+  const idx = parseInt(choice) - 1;
+  if (isNaN(idx) || idx < 0 || idx >= r.procs.length) { alert('Ungültige Auswahl.'); return; }
+  if (!confirm('Prozess "'+r.procs[idx].name+'" wirklich löschen?')) return;
+  r.procs.splice(idx, 1);
+  persist(); render();
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[onclick*="toggleProcMenu"]') && !e.target.closest('[id^="procMenu_"]')) {
+    document.querySelectorAll('[id^="procMenu_"]').forEach(m => m.style.display = 'none');
+  }
+});
+
+// ============================================================
+// START
+// ============================================================
+render();
+</script>
+</body>
+</html>
